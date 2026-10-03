@@ -1,8 +1,14 @@
+import os
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from tkinterdnd2 import DND_FILES, TkinterDnD
 import main_functions
+from config import CURRENT_VERSION
+
+import webbrowser
+
+from update_checker import check_for_updates
 
 
 def center(win):
@@ -39,6 +45,18 @@ def browse_output():
 def identify_input_console(*args):
     result = main_functions.identify_console_type(input_entry.get())
     input_type.set(result)
+
+def identify_output_console(*args):
+    file_name = os.path.basename(output_entry.get())
+
+    if (file_name == "save.dat"):
+        result = "PC"
+    elif (file_name == "MainData00.dat"):
+        result = "PSV"
+    else:
+        result = ""
+
+    output_type.set(result)
 
 
 def convert():
@@ -92,6 +110,20 @@ def drop_output(event):
 
 # ===================== MAIN WINDOW =====================
 
+update = check_for_updates()
+
+if update["update_available"]:
+    answer = messagebox.askyesno(
+        "Update Available",
+        "A new version is available!\n\n"
+        f"Current Version: {CURRENT_VERSION}\n"
+        f"Latest Version: {update['latest_version']}\n\n"
+        "Would you like to download it?"
+    )
+
+    if answer:
+        webbrowser.open(update["release_url"])
+
 
 PADX_LEFT_SIZE = (30, 0)
 row = 0
@@ -100,7 +132,12 @@ root.title("Dynasty Warriors 8 XL Save File Converter")
 root.geometry("600x300")
 root.resizable(False, False)
 center(root)
-root.iconbitmap("favicon.ico")
+
+try: 
+    root.iconbitmap("favicon.ico") # prevent crashing when favicon.ico is missing
+except:
+    pass
+
 root.columnconfigure(0, weight=1)
 root.columnconfigure(1, weight=1)
 root.columnconfigure(2, weight=1)
@@ -122,7 +159,10 @@ tk.Button(root, width=18, text="Browse", command=browse_input).grid(row=0, colum
 # ---- Output File ----
 tk.Label(root, text="Output:").grid(row=1, column=0, padx=PADX_LEFT_SIZE, pady=10, sticky="w")
 
-output_entry = tk.Entry(root, width=75)
+output_var = tk.StringVar()
+output_var.trace_add("write", identify_output_console)
+
+output_entry = tk.Entry(root, width=75, textvariable=output_var)
 output_entry.grid(row=1, column=0,  pady=(0, 0), padx=(100, 0), sticky="w")
 output_entry.drop_target_register(DND_FILES)
 output_entry.dnd_bind("<<Drop>>", drop_output)
