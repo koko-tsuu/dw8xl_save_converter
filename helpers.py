@@ -311,7 +311,6 @@ def build_encrypted_file_onlystage4(data):
     
     print("[✓] File encrypted successfully.")
 
-
     return data
 
 
@@ -335,5 +334,13 @@ def set_magic_number(data, toOffset):
 
     return data
 
+# -----------------------------
+# Set EOF to zero.
+# -----------------------------
 
+def set_eof_to_zero(data):
+    if len(data) < 0xB7F44 + 1:
+        raise ValueError("File too small to set EOF byte to zero.")
 
+    data[0xB7F44] = 0x00
+    return data

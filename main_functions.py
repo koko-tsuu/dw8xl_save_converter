@@ -1,5 +1,5 @@
 import os
-from helpers import build_encrypted_file, build_decrypted_file, build_encrypted_file_onlystage4, build_decrypted_file_onlystage4, prepend_4_zero_bytes, remove_first_4_bytes, pad_to_size, truncate, set_magic_number
+from helpers import build_encrypted_file, build_decrypted_file, build_encrypted_file_onlystage4, build_decrypted_file_onlystage4, prepend_4_zero_bytes, remove_first_4_bytes, pad_to_size, set_eof_to_zero, truncate, set_magic_number
 
 
 
@@ -102,12 +102,10 @@ def PCtoPS3(data):
     # PS3: encrypted, B7F44
     
     data = build_decrypted_file(data)
-
     data = set_magic_number(data, True)
-
     data = build_encrypted_file_onlystage4(data)
-
     data = remove_first_4_bytes(data)
+    
 
     return data
 
@@ -119,12 +117,12 @@ def PCtoPS4(data):
 
     # PC save file is encrypted, decrypt it first
     data = build_decrypted_file(data)
-
     data = set_magic_number(data, True)
 
     # first 4 bytes are unnecessary + padding
     data = remove_first_4_bytes(data)
     data = pad_to_size(data)
+    data = set_eof_to_zero(data)
 
     return data
 
@@ -158,6 +156,8 @@ def PS3toPC(data):
     # decrypt
     data = build_decrypted_file_onlystage4(data)
 
+    data = set_magic_number(data, True)
+
     # encrypt
     data = build_encrypted_file(data)
 
@@ -178,6 +178,10 @@ def PS3toPS4(data):
 
     data = pad_to_size(data)
 
+    data = set_magic_number(data, False)
+
+    data = set_eof_to_zero(data)
+
     return data
 
 
@@ -185,9 +189,10 @@ def PS3toPSV(data):
     # PS3: encrypted, B7F44
     # PSVITA: unencrypted, B7F44
     data = prepend_4_zero_bytes(data)
-    data = set_magic_number(data, True)
+    data = set_magic_number(data, True) 
     data = build_decrypted_file_onlystage4(data)
     data = remove_first_4_bytes(data)
+    data = set_magic_number(data, False)
 
     return data
 
@@ -267,7 +272,6 @@ def PSVtoPS4(data):
     data = pad_to_size(data)
 
     return data
-
 
 
 
