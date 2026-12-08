@@ -1,0 +1,6 @@
+PC_EN = "PC (English)"
+PC_CN = "PC (Chinese)"
+PC_JP = "PC (Japanese)"
+PS3 = "PS3"
+PS4 = "PS4"
+PSV = "PSV"

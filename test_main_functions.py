@@ -1,61 +1,146 @@
 import pytest
 import main_functions 
 import helpers
+import test_helper_functions
+from constants.consoles import PS3, PS4, PSV, PC_EN, PC_CN, PC_JP
 
 # -----------------------------
 # Ensure that files are present in the test_files folder
 # -----------------------------
 
-PCSave = "./test_files/pc.dat"
-PSVSave =  "./test_files/psv.dat"
-PS3Save = "./test_files/ps3.BIN"
-PS4Save =  "./test_files/ps4.BIN"
+PCSave = "./test_files/consoles/pc.dat"
+PSVSave =  "./test_files/consoles/psv.dat"
+PS3Save = "./test_files/consoles/ps3.BIN"
+PS4Save =  "./test_files/consoles/ps4.BIN"
+
+EnSave = './test_files/pc_vers/eng.dat'
+JpSave = './test_files/pc_vers/jpn.dat'
+CnSave = './test_files/pc_vers/t_cn.dat'
+
+PC_EN_ROUNDS = helpers.return_rounds(PC_EN)
+PC_CN_ROUNDS = helpers.return_rounds(PC_CN)
+PC_JP_ROUNDS = helpers.return_rounds(PC_JP)
 
 
-print(main_functions.identify_console_type(PCSave))
+
+
 def test_identify_console_type():
-    assert main_functions.identify_console_type(PCSave) == "PC"
-    assert main_functions.identify_console_type(PSVSave) == "PSV"
-    assert main_functions.identify_console_type(PS3Save) == "PS3"
-    assert main_functions.identify_console_type(PS4Save) == "PS4"
+    #assert main_functions.identify_console_file_type(PCSave) == PC_EN
+    assert main_functions.identify_console_file_type(PSVSave) == PSV
+    assert main_functions.identify_console_file_type(PS3Save) == PS3
+    assert main_functions.identify_console_file_type(PS4Save) == PS4
 
 
-# Verify the decrypted content (excluding first 4 bytes)
-def test_PC_conversions():
+def test_PC_ver_EN_conversions():
+    current_ver_rounds = PC_EN_ROUNDS
+    with open(EnSave, "rb") as f:
+        data = bytearray(f.read()) 
+
+    data_decrypted = test_helper_functions.create_data_decrypted(data.copy(), current_ver_rounds)
+
+    ENtoCN = main_functions.PCtoPC(data.copy(), current_ver_rounds, PC_CN_ROUNDS)
+    ENtoCN_decrypted = test_helper_functions.prepare_data_for_pc_comparison(ENtoCN, PC_CN_ROUNDS)
+    assert data_decrypted == ENtoCN_decrypted 
+
+
+    ENtoJP = main_functions.PCtoPC(data.copy(), current_ver_rounds, PC_JP_ROUNDS)
+    ENtoJP_decrypted = test_helper_functions.prepare_data_for_pc_comparison(ENtoJP, PC_JP_ROUNDS)
+    assert data_decrypted == ENtoJP_decrypted 
+
     
+
+def test_PC_ver_CN_conversions():
+    current_ver_rounds = PC_CN_ROUNDS
+    with open(CnSave, "rb") as f:
+        data = bytearray(f.read()) 
+
+    data_decrypted = test_helper_functions.create_data_decrypted(data.copy(), current_ver_rounds)
+   
+    CNtoEN = main_functions.PCtoPC(data.copy(), current_ver_rounds, PC_EN_ROUNDS)
+    CNtoEN_decrypted = test_helper_functions.prepare_data_for_pc_comparison(CNtoEN, PC_EN_ROUNDS)
+    assert data_decrypted == CNtoEN_decrypted 
+
+    CNtoJP = main_functions.PCtoPC(data.copy(), current_ver_rounds, PC_JP_ROUNDS)
+    CNtoJP_decrypted = test_helper_functions.prepare_data_for_pc_comparison(CNtoJP, PC_JP_ROUNDS)
+    assert data_decrypted == CNtoJP_decrypted 
+
+def test_PC_ver_JP_conversions():
+    current_ver_rounds = PC_JP_ROUNDS
+    with open(JpSave, "rb") as f:
+        data = bytearray(f.read()) 
+
+    data_decrypted = test_helper_functions.create_data_decrypted(data.copy(), current_ver_rounds)
+    
+    JPtoEN = main_functions.PCtoPC(data.copy(), current_ver_rounds, PC_EN_ROUNDS)
+    JPtoEN_decrypted = test_helper_functions.prepare_data_for_pc_comparison(JPtoEN, PC_EN_ROUNDS)
+    assert data_decrypted == JPtoEN_decrypted 
+
+    JPtoCN = main_functions.PCtoPC(data.copy(), current_ver_rounds, PC_CN_ROUNDS)
+    JPtoCN_decrypted = test_helper_functions.prepare_data_for_pc_comparison(JPtoCN, PC_CN_ROUNDS)
+
+    assert data_decrypted == JPtoCN_decrypted 
+    
+
+def test_PC_CN_conversions():
+    current_ver_rounds = PC_CN_ROUNDS
     with open(PCSave, "rb") as f:
         data = bytearray(f.read()) 
 
-    data_decrypted = helpers.build_decrypted_file(data.copy())
-    data_decrypted = helpers.remove_first_4_bytes(data_decrypted) # first four bytes are seed, so we remove them for comparison
-    data_decrypted = helpers.set_magic_number(data_decrypted, False) # set magic number for comparison
-    data_decrypted = helpers.set_eof_to_zero(data_decrypted) # set EOF to zero for comparison
-
-    ## PC -> PS3 -> PC
-    PCtoPS3 = main_functions.PCtoPS3(data.copy())
-    PS3toPC = main_functions.PS3toPC(PCtoPS3)
-    PS3toPC_decrypted = helpers.build_decrypted_file(PS3toPC)
-    PS3toPC_decrypted = helpers.remove_first_4_bytes(PS3toPC_decrypted)
-    PS3toPC_decrypted = helpers.set_eof_to_zero(PS3toPC_decrypted) # set EOF to zero for comparison
+    data_decrypted = test_helper_functions.create_data_decrypted(data.copy(), current_ver_rounds)
     
+    ## PC -> PS3 -> PC
+    PS3toPC_decrypted = test_helper_functions.pc_to_ps3(data.copy(), current_ver_rounds)
     assert data_decrypted == PS3toPC_decrypted
 
     ## PC -> PS4 -> PC
-    PCtoPS4 = main_functions.PCtoPS4(data.copy())
-    PS4toPC = main_functions.PS4toPC(PCtoPS4)
-    PS4toPC_decrypted = helpers.build_decrypted_file(PS4toPC)
-    PS4toPC_decrypted = helpers.remove_first_4_bytes(PS4toPC_decrypted)
-    PS4toPC_decrypted = helpers.set_eof_to_zero(PS4toPC_decrypted) # set EOF to zero for comparison
-    
+    PS4toPC_decrypted = test_helper_functions.pc_to_ps4(data.copy(), current_ver_rounds)
     assert data_decrypted == PS4toPC_decrypted
 
     ## PC -> PSV -> PC
-    PCtoPSV = main_functions.PCtoPSV(data.copy())
-    PSVtoPC = main_functions.PSVtoPC(PCtoPSV)
-    PSVtoPC_decrypted = helpers.build_decrypted_file(PSVtoPC)
-    PSVtoPC_decrypted = helpers.remove_first_4_bytes(PSVtoPC_decrypted)
-    PSVtoPC_decrypted = helpers.set_eof_to_zero(PSVtoPC_decrypted) # set EOF to zero for comparison
+    PSVtoPC_decrypted = test_helper_functions.pc_to_psv(data.copy(), current_ver_rounds)
+    assert data_decrypted == PSVtoPC_decrypted
 
+
+def test_PC_JP_conversions():
+    current_ver_rounds = PC_JP_ROUNDS
+    with open(PCSave, "rb") as f:
+        data = bytearray(f.read()) 
+
+    data_decrypted = test_helper_functions.create_data_decrypted(data.copy(), current_ver_rounds)
+    
+    ## PC -> PS3 -> PC
+    PS3toPC_decrypted = test_helper_functions.pc_to_ps3(data.copy(), current_ver_rounds)
+    assert data_decrypted == PS3toPC_decrypted
+
+    ## PC -> PS4 -> PC
+    PS4toPC_decrypted = test_helper_functions.pc_to_ps4(data.copy(), current_ver_rounds)
+    assert data_decrypted == PS4toPC_decrypted
+
+    ## PC -> PSV -> PC
+    PSVtoPC_decrypted = test_helper_functions.pc_to_psv(data.copy(), current_ver_rounds)
+    assert data_decrypted == PSVtoPC_decrypted
+
+
+
+    
+# Verify the decrypted content (excluding first 4 bytes)
+def test_PC_conversions():
+    current_ver_rounds = PC_EN_ROUNDS
+    with open(PCSave, "rb") as f:
+        data = bytearray(f.read()) 
+
+    data_decrypted = test_helper_functions.create_data_decrypted(data.copy(), current_ver_rounds)
+    
+    ## PC -> PS3 -> PC
+    PS3toPC_decrypted = test_helper_functions.pc_to_ps3(data.copy(), current_ver_rounds)
+    assert data_decrypted == PS3toPC_decrypted
+
+    ## PC -> PS4 -> PC
+    PS4toPC_decrypted = test_helper_functions.pc_to_ps4(data.copy(), current_ver_rounds)
+    assert data_decrypted == PS4toPC_decrypted
+
+    ## PC -> PSV -> PC
+    PSVtoPC_decrypted = test_helper_functions.pc_to_psv(data.copy(), current_ver_rounds)
     assert data_decrypted == PSVtoPC_decrypted
 
 

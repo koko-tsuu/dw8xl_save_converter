@@ -5,6 +5,7 @@ from tkinter import filedialog, messagebox, ttk
 from tkinterdnd2 import DND_FILES, TkinterDnD
 import main_functions
 from config import CURRENT_VERSION
+from constants.consoles import PC_CN, PC_EN, PC_JP, PS3, PS4, PSV
 
 import webbrowser
 
@@ -43,18 +44,19 @@ def browse_output():
 
 
 def identify_input_console(*args):
-    result = main_functions.identify_console_type(input_entry.get())
+    result = main_functions.identify_console_file_type(input_entry.get())
     input_type.set(result)
 
 def identify_output_console(*args):
     file_name = os.path.basename(output_entry.get())
 
+    result = ""
+
     if (file_name == "save.dat"):
-        result = "PC"
+       result = main_functions.identify_pc_ver_type(output_entry.get())
     elif (file_name == "MainData00.dat"):
-        result = "PSV"
-    else:
-        result = ""
+        result = PSV
+       
 
     output_type.set(result)
 
@@ -172,14 +174,14 @@ tk.Button(root,  width=18, text="Browse", command=browse_output).grid(row=1, col
 # ---- Input Type Dropdown ----
 tk.Label(root, text="Input Type:").grid(row=2, column=0, padx=(50, 50), pady=(30, 10), sticky="w")
 
-input_type = ttk.Combobox(root, values=["", "PC", "PS3", "PS4", "PSV"], state="readonly")
+input_type = ttk.Combobox(root, values=["", PC_EN, PC_CN, PC_JP, PS3, PS4, PSV], state="readonly")
 input_type.current(0)
 input_type.grid(row=3, column=0, padx=(90, 0), pady=(2, 10), sticky="w")
 
 # ---- Output Type Dropdown ----
 tk.Label(root, text="Output Type:").grid(row=2, column=0, padx=(300, 50), pady=(30, 10), sticky="w")
 
-output_type = ttk.Combobox(root, values=["", "PC", "PS3", "PS4", "PSV"], state="readonly")
+output_type = ttk.Combobox(root, values=["", PC_EN, PC_CN,PC_JP, PS3, PS4, PSV], state="readonly")
 output_type.current(0)
 output_type.grid(row=3, column=0, padx=(370, 0), pady=(2, 10), sticky="w")
 

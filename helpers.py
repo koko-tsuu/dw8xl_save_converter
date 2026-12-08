@@ -1,8 +1,19 @@
+from constants.consoles import PC_CN, PC_EN, PC_JP
+
+# particularly for PC decryption and encryption only
+def return_rounds(ver):
+    if ver == PC_CN:
+        return 2
+    elif ver == PC_JP:
+        return 1
+    else:
+        return 3
+
+
 MASK32 = 0xFFFFFFFF
 
 def u32(x):
     return x & MASK32
-
 
 
 # -----------------------------
@@ -85,7 +96,7 @@ def mix_rounds(val, rounds=3):
 # Stage 1 — DWORD stream XOR
 # -----------------------------
 
-def stage1(data: bytearray, rounds=3):
+def stage1(data: bytearray, rounds=PC_EN):
     eax = read_u16_le(data, 2)   # seed from bytes 3–4
     edi = 4                      # start at 5th byte
     count = 0x2DFD1              # number of DWORDs
@@ -110,7 +121,7 @@ def stage1(data: bytearray, rounds=3):
 # Stage 2 — EOF byte XOR
 # -----------------------------
 
-def stage2(data: bytearray, rounds=3):
+def stage2(data: bytearray, rounds=PC_EN):
     ecx = read_u16_le(data, 2)
 
     while rounds:
@@ -245,17 +256,19 @@ def truncate(data: bytes, max_size=0xB7F40) -> bytearray:
         del data[max_size:]  # truncate in place
     return data
 
+
 # -----------------------------
 # FULL PIPELINE
 # -----------------------------
 
-def build_decrypted_file(data):
+def build_decrypted_file(data, rounds=PC_EN):
+
     print("[*] Running Stage 1 decryption...")
-    stage1(data)
+    stage1(data, rounds)
 
     
     print("[*] Running Stage 2 decryption...")
-    stage2(data)
+    stage2(data, rounds)
 
     print("[*] Running Stage 4 decryption...")
     stage4(data)
@@ -277,7 +290,7 @@ def build_decrypted_file_onlystage4(data):
 
 
 
-def build_encrypted_file(data):
+def build_encrypted_file(data, rounds=PC_EN):
     # must be run first, based on order
     print("[*] Running Stage 4 encryption...")
     eof = stage4_with_eof(data)
@@ -291,10 +304,10 @@ def build_encrypted_file(data):
     
 
     print("[*] Running Stage 2 encryption...")
-    stage2(data)
+    stage2(data, rounds)
 
     print("[*] Running Stage 1 encryption...")
-    stage1(data)
+    stage1(data, rounds)
 
 
     print("[✓] File encrypted successfully.")
